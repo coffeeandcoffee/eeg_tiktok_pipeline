@@ -19,7 +19,16 @@ pip install -r requirements.txt
 
 ## 1. How to Record
 
-The recording script connects to your Muse headband via Bluetooth and records your brainwaves while you browse TikTok. It automatically saves the data into the `data` folder.
+The recording script connects to your Muse headband via Bluetooth and records your brainwaves. It automatically saves the data into the `data` folder.
+
+### What to do during the recording
+This pipeline was originally designed to evaluate brainwaves while users browse short-form video platforms like TikTok, but **it can be used for any experiment** where you want to mark specific events in an EEG stream! 
+
+The script relies on your keyboard to synchronize behavioral events with the EEG data. Keep the terminal active and use your keyboard to log events:
+- **Press the `B` key** to denote the start of a **Baseline period** (e.g., staring at a blank screen before the main task begins).
+- **Press the `A` key** to mark an **Event of Interest**. In the original study, this was used to mark every manual *swipe* (or skip) to the next video. You can use it to mark whatever key action your own experiment requires.
+
+### Recording Steps
 
 1. Turn on your Muse headband and ensure your computer's Bluetooth is enabled.
 2. In your terminal, navigate to the `data_collection` folder:
