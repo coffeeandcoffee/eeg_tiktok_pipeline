@@ -13,7 +13,7 @@ from pathlib import Path
 # Paths
 # ──────────────────────────────────────────────
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
-DATA_DIR = PROJECT_ROOT / "data-ipf-hpi"
+DATA_DIR = PROJECT_ROOT / "data"
 SURVEY_CSV = DATA_DIR / "pre_and_post_survey.csv"
 PIPELINE_DIR = Path(__file__).resolve().parent.parent  # 05-12_data_analysis_and_results
 
@@ -46,51 +46,21 @@ N_FEATURES_SUBSET = 2 * N_BANDS * N_STATS              # 140
 # ──────────────────────────────────────────────
 # Participants
 # ──────────────────────────────────────────────
-EXCLUDED_PARTICIPANTS = [16, 19, 29]
-ALL_PARTICIPANTS = list(range(4, 32))
-INCLUDED_PARTICIPANTS = [p for p in ALL_PARTICIPANTS if p not in EXCLUDED_PARTICIPANTS]
 
-# Explicit mapping: PID → session folder relative to DATA_DIR
-# Order within each day is chronological = participant order
-SESSION_MAP = {
-    # Day 1 — Dresden (P4–P8)
-    4:  "day 1 - 24-02-26 - P4-8/eeg_20260224_140907",
-    5:  "day 1 - 24-02-26 - P4-8/eeg_20260224_145244",
-    6:  "day 1 - 24-02-26 - P4-8/eeg_20260224_153850",
-    7:  "day 1 - 24-02-26 - P4-8/eeg_20260224_162033",
-    8:  "day 1 - 24-02-26 - P4-8/eeg_20260224_171333",
-    # Day 2 — Dresden (P9–P14)
-    9:  "day 2 - 25-02-26 - P9-14/eeg_20260225_132601",
-    10: "day 2 - 25-02-26 - P9-14/eeg_20260225_141033",
-    11: "day 2 - 25-02-26 - P9-14/eeg_20260225_145130",
-    12: "day 2 - 25-02-26 - P9-14/eeg_20260225_153605",
-    13: "day 2 - 25-02-26 - P9-14/eeg_20260225_162137",
-    14: "day 2 - 25-02-26 - P9-14/eeg_20260225_170526",
-    # Day 3 — HPI Potsdam (P15–P19)
-    15: "day 3 - HPI - 26-02-26 - P15-19/eeg_20260226_135615",
-    16: "day 3 - HPI - 26-02-26 - P15-19/eeg_20260226_144146",
-    17: "day 3 - HPI - 26-02-26 - P15-19/eeg_20260226_153334",
-    18: "day 3 - HPI - 26-02-26 - P15-19/eeg_20260226_162208",
-    19: "day 3 - HPI - 26-02-26 - P15-19/eeg_20260226_165932",
-    # Day 4 — HPI Potsdam (P20–P26)
-    20: "day 4 - HPI - 27-02-26 - P20-26/eeg_20260227_135530",
-    21: "day 4 - HPI - 27-02-26 - P20-26/eeg_20260227_144620",
-    22: "day 4 - HPI - 27-02-26 - P20-26/eeg_20260227_152804",
-    23: "day 4 - HPI - 27-02-26 - P20-26/eeg_20260227_160630",
-    24: "day 4 - HPI - 27-02-26 - P20-26/eeg_20260227_164106",
-    25: "day 4 - HPI - 27-02-26 - P20-26/eeg_20260227_174609",
-    26: "day 4 - HPI - 27-02-26 - P20-26/eeg_20260227_184143",
-    # Day 5 — HPI Potsdam (P27–P31)
-    27: "day 5 - HPI - 28-02-26 - P27-31/eeg_20260228_103417",
-    28: "day 5 - HPI - 28-02-26 - P27-31/eeg_20260228_114813",
-    29: "day 5 - HPI - 28-02-26 - P27-31/eeg_20260228_132226",
-    30: "day 5 - HPI - 28-02-26 - P27-31/eeg_20260228_135931",
-    31: "day 5 - HPI - 28-02-26 - P27-31/eeg_20260228_145017",
-}
+def _discover_sessions():
+    """Dynamically find all EEG session folders in the data directory."""
+    if not DATA_DIR.exists():
+        return {}
+    dirs = sorted([d for d in DATA_DIR.iterdir() if d.is_dir() and d.name.startswith("eeg_")])
+    return {i+1: d.name for i, d in enumerate(dirs)}
 
-# Paid participants (HPI sessions, days 3-5)
-PAID_PARTICIPANTS = [p for p in range(15, 32) if p not in EXCLUDED_PARTICIPANTS]
-UNPAID_PARTICIPANTS = [p for p in range(4, 15) if p not in EXCLUDED_PARTICIPANTS]
+SESSION_MAP = _discover_sessions()
+ALL_PARTICIPANTS = list(SESSION_MAP.keys())
+EXCLUDED_PARTICIPANTS = []
+INCLUDED_PARTICIPANTS = ALL_PARTICIPANTS
+
+PAID_PARTICIPANTS = INCLUDED_PARTICIPANTS
+UNPAID_PARTICIPANTS = []
 
 # ──────────────────────────────────────────────
 # Default parameters (written to parameters.json)

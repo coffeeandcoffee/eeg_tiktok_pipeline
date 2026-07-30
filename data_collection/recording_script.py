@@ -1102,9 +1102,9 @@ Examples:
         """
     )
     
-    # Default recordings folder is ../recordings relative to this script's location
+    # Default recordings folder is ../data relative to this script's location
     script_dir = Path(__file__).resolve().parent
-    default_recordings_dir = script_dir.parent / 'recordings'
+    default_recordings_dir = script_dir.parent / 'data'
     
     parser.add_argument(
         '--output_dir', '-o',
