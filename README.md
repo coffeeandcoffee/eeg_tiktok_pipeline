@@ -62,4 +62,7 @@ Once you have recorded your data (and it is sitting safely in the `data` folder)
    python run.py
    ```
 
-That's it! The pipeline will automatically discover all the recordings in your `data` folder, process them, and output the final results, tables, and visualizations.
+That's it! The pipeline will automatically discover all the recordings in your `data` folder and process them.
+
+### Where do results get saved?
+Once execution completes, a new timestamped folder will be created automatically under `data_analysis/runs/` (e.g., `data_analysis/runs/run_20261025_143000/`). This is where all your final results, processed datasets, statistics, tables, and visualizations will be safely stored!

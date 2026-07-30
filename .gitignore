@@ -1,0 +1,14 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Data outputs and large files
+data_analysis/runs/
+
+# Ignore raw data folders inside data, but keep the survey csv
+data/*
+!data/pre_and_post_survey.csv
+
+# macOS
+.DS_Store
