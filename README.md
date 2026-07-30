@@ -51,6 +51,8 @@ Once you have recorded your data (and it is sitting safely in the `data` folder)
 
 > **Important Prerequisite:** Before running the pipeline, make sure you open the `data/pre_and_post_survey.csv` file and fill it out for your new recordings. The pipeline requires demographic information (like age and gender) to run correctly. The `ID` column in the CSV must match the dynamic IDs assigned to your recordings (e.g. `P1`, `P2`, `P3`, etc. assigned in alphabetical order of your recording folders).
 
+> **Tweaking the Configuration (Optional):** The pipeline is fully automated, but if you want to tweak parameters like frequency bands, selected EEG channels, or which analysis steps to run, you can do so by manually editing the configuration file located at `data_analysis/config.py` *before* starting the pipeline.
+
 1. In your terminal, navigate to the `data_analysis` folder:
    ```bash
    cd ../data_analysis
