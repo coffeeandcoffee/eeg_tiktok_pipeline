@@ -12,10 +12,10 @@ from pathlib import Path
 # ──────────────────────────────────────────────
 # Paths
 # ──────────────────────────────────────────────
-PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
+PROJECT_ROOT = Path(__file__).resolve().parent.parent  # repository root
 DATA_DIR = PROJECT_ROOT / "data"
 SURVEY_CSV = DATA_DIR / "pre_and_post_survey.csv"
-PIPELINE_DIR = Path(__file__).resolve().parent.parent  # 05-12_data_analysis_and_results
+PIPELINE_DIR = Path(__file__).resolve().parent.parent  # repository root; runs are written to runs/
 
 # ──────────────────────────────────────────────
 # EEG constants
@@ -38,6 +38,7 @@ N_BANDS = len(FREQUENCY_BANDS)
 N_CHANNELS = len(EEG_CHANNELS)
 ENABLE_EI_STAT_EXCHANGE = True  # Step 16: Evaluates EI where Mean is exchanged with std, min, max, hjorth_mob, hjorth_comp, beta_ratio.
 ENABLE_TOP_FEATURES_EVAL = True # Step 16: Evaluates the true top separating features as standalone models (e.g. TP10_raw_std, AF7_high_gamma_mean).
+ENABLE_WINDOW_EXPLORATION = True # Unlocks the window/gap/skip-area sweep plots from the existing exploration/ data. step00 (which computes that data) is standalone and not part of run.py's STEPS.
 
 N_STATS = 10  # mean, std, min, max, peakfreq, macrofreq, rel_power, act, mob, comp
 N_FEATURES_FULL = N_CHANNELS * N_BANDS * N_STATS       # 280
@@ -70,7 +71,9 @@ DEFAULT_PARAMS = {
         "target_fs": 256.0,
         "baseline_offset_s": 10.0,
         "baseline_duration_s": 90.0,
-        "skip_window_s": 0.5,      # Default: 3.0 (±0.5s instead of ±3s)
+        "pre_skip_window_s": 3.0,  # imminent-skip period: SKIP = [press-gap-3s, press-gap)
+        "gap_s": 2.0,              # pre-swipe gap, excluded from STAY and SKIP
+        "grace_s": 0.5,            # grace period after each press, excluded
         "butterworth_order": 4,
     },
     "step02": {
@@ -80,7 +83,6 @@ DEFAULT_PARAMS = {
         "emg_channels": ["TP9", "TP10"],
     },
     "step03": {
-        "half_window_s": 0.5,      # Default: 3.0 (matches step01's ±0.5s)
         "window_s": 1.0,           # Default: 3.0 (1s window duration)
         "stride_s": 1.0,           # Default: 0.6 (1.0s stride means 0% overlap)
         "burst_thresh_s": 3.0,     # A-presses < 3s apart → burst-skip flag

@@ -239,9 +239,11 @@ def generate_diagnostics(scale, df_scale, best_configs, viz_dir):
             'F1 Train (SKIP)', 'F1 Test (SKIP)', 'Precision (SKIP)', 'Recall (SKIP)'
         ]
         
+        tex_rows = []
         for metric in metrics_order_n1:
             row = [metric]
             t_tex_row = [metric.replace('%', '\\%')]
+            verdict = 'ns'
             for m in m_names:
                 m_dict = models.get(m)
                 vals = m_dict[metric]
@@ -255,8 +257,10 @@ def generate_diagnostics(scale, df_scale, best_configs, viz_dir):
                         stat, p = wilcoxon(vals, models['Coin Flip'][metric])
                         if p < 0.05:
                             sig = 'TRUE'
+                            verdict = 'lower'
                             if mean_val > np.mean(models['Coin Flip'][metric]):
                                 is_green = True
+                                verdict = 'higher'
                                 sb_cells.append((len(t_data), len(row)))
                         else:
                             sig = 'FALSE'
@@ -272,17 +276,20 @@ def generate_diagnostics(scale, df_scale, best_configs, viz_dir):
                 
             t_data.append(row)
             t_tex_lines.append(" & ".join(t_tex_row) + " \\\\")
-            
-        t_tex_lines.extend([
-            "\\hline",
-            "\\end{tabular}",
-            f"\\caption{{Step 1 ({scale.capitalize()}-subject): EI vs Coin Flip. Significance tested using Wilcoxon signed-rank test against Coin Flip (two-sided, $\\alpha=0.05$, N=25).}}",
-            "\\label{tab:metrics_1_" + scale.lower() + "}",
-            "\\end{table}"
-        ])
-        
+            tex_rows.append((metric, np.mean(models['Coin Flip'][metric]),
+                             np.mean(models['EI LR'][metric]), verdict))
+
+        import thesis_metric_table as tmt
+        tex = tmt.render(
+            tex_rows, scale.lower(),
+            ref_header=("Baseline", r"coin flip, \(\sim\)50\%"),
+            model_header=("EI model", "logistic regression"),
+            sig_comment=r"EI model\newline vs.\ baseline",
+            caption=(f"EI model versus coin-flip baseline, {scale.lower()}-subject setting. "
+                     + tmt.legend_sentence("the coin-flip baseline")),
+            label="tab:metrics_1_" + scale.lower())
         with open(viz_dir / f"viz17_1_{scale.lower()}.tex", 'w') as f:
-            f.write("\n".join(post_process_tex_lines(t_tex_lines)))
+            f.write(tex)
             
         fw = max(8, len(cols) * 0.8)
         fig, ax = plt.subplots(figsize=(fw, 4))
@@ -321,7 +328,10 @@ def generate_diagnostics(scale, df_scale, best_configs, viz_dir):
         
     create_table_n1()
     export_significance_explanation(viz_dir)
-    export_significance_heatmap(scale, models, viz_dir)
+    # Row order of the metric arrays follows df_ei; carry its real participant
+    # ids through so the heatmap is not labelled with a synthetic 1..N index.
+    heatmap_pids = df_ei['pid'].tolist() if not df_ei.empty and 'pid' in df_ei.columns else None
+    export_significance_heatmap(scale, models, viz_dir, pids=heatmap_pids)
     export_thesis_paragraph(scale, viz_dir)
 
     
@@ -716,7 +726,14 @@ If both conditions are met, the model's performance is deemed statistically sign
     with open(viz_dir / "viz17_2_significance.txt", "w") as f:
         f.write(content)
 
-def export_significance_heatmap(scale, models, viz_dir):
+def _participant_labels(pids, n_participants):
+    """Real participant ids (P4, P5, ...) when available, else a 1..N fallback."""
+    if pids is not None and len(pids) == n_participants:
+        return [f"P{int(p)}" for p in pids]
+    return [f"P{i+1}" for i in range(n_participants)]
+
+
+def export_significance_heatmap(scale, models, viz_dir, pids=None):
     import seaborn as sns
     if 'Coin Flip' not in models or 'EI LR' not in models:
         return
@@ -732,15 +749,33 @@ def export_significance_heatmap(scale, models, viz_dir):
     for i, metric in enumerate(metrics):
         diff_matrix[i, :] = ei[metric] - cf[metric]
         
-    fig, ax = plt.subplots(figsize=(max(12, n_participants * 0.5), 3))
-    
-    sns.heatmap(diff_matrix, annot=True, fmt=".1f", cmap="RdYlGn", center=0, 
-                yticklabels=[m.replace('Test ', '') for m in metrics],
-                xticklabels=[f"P{i+1}" for i in range(n_participants)],
-                cbar_kws={'label': 'Difference vs Coin Flip (%)'},
+    # Transposed to a tall layout: one row per participant, one column per
+    # performance metric. Colouring and values are unchanged.
+    import viz_style
+    # Wide enough for the title to fit at FONT_2X, tall enough for one row per participant.
+    fig, ax = plt.subplots(figsize=(14, max(9, n_participants * 0.55)))
+
+    sns.heatmap(diff_matrix.T, annot=True, fmt=".1f", cmap="RdYlGn", center=0,
+                yticklabels=_participant_labels(pids, n_participants),
+                xticklabels=[m.replace('Test ', '') for m in metrics],
+                cbar_kws={'label': 'Difference vs coin-flip baseline (pp)'},
+                annot_kws={'size': viz_style.FONT_2X},
                 linewidths=0.5, ax=ax)
-                
-    ax.set_title(f"Participant-Level Significance Map: EI LR vs Coin Flip ({scale})\n(Green = EI LR Outperforms Random)", pad=15, fontweight='bold', fontsize=12)
+
+    # seaborn rotates y labels to vertical when they are tight; force upright.
+    ax.set_yticklabels(ax.get_yticklabels(), rotation=0)
+    ax.set_xticklabels(ax.get_xticklabels(), rotation=0)
+
+    viz_style.style_axes(
+        ax, viz_style.FONT_2X,
+        title=f"F1-test Difference per Participant: EI Model minus Coin-Flip Baseline\n({scale.lower()}-subject setting; green = EI model higher; no significance test)",
+        xlabel='Performance Metric',
+        ylabel='Participant ID',
+    )
+    ax.title.set_fontweight('bold')
+    cbar = ax.collections[0].colorbar
+    cbar.ax.tick_params(labelsize=viz_style.FONT_2X)
+    cbar.ax.yaxis.label.set_fontsize(viz_style.FONT_2X)
     plt.tight_layout()
     plt.savefig(viz_dir / f"viz17_2_{scale.lower()}_significance.png", dpi=200)
     plt.close()

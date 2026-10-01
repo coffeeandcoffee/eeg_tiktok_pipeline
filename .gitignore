@@ -5,6 +5,7 @@ __pycache__/
 
 # Data outputs and large files
 data_analysis/runs/
+runs/
 
 # Ignore raw data folders inside data, but keep the survey csv
 data/*

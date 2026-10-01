@@ -65,4 +65,13 @@ Once you have recorded your data (and it is sitting safely in the `data` folder)
 That's it! The pipeline will automatically discover all the recordings in your `data` folder and process them.
 
 ### Where do results get saved?
-Once execution completes, a new timestamped folder will be created automatically under `data_analysis/runs/` (e.g., `data_analysis/runs/run_20261025_143000/`). This is where all your final results, processed datasets, statistics, tables, and visualizations will be safely stored!
+Once execution completes, a new timestamped folder will be created automatically under `runs/` in the repository root (e.g., `runs/run_20261025_143000/`). This is where all your final results, processed datasets, statistics, tables, and visualizations will be safely stored!
+
+### Redrawing figures and tables
+To redraw every figure and table of an existing run without re-running the analysis, run from the `data_analysis` folder:
+```bash
+python regen_thesis_figures.py
+```
+This uses the newest folder in `runs/`. Pass a folder name (e.g. `run_20261025_143000`) to pick another run. The script only reads the run data, so it is safe to repeat.
+
+`posthoc_powerline_peakfreq_check.py` runs the read-only post-hoc checks on powerline-noise and Peak Frequency cited in the thesis limitations.

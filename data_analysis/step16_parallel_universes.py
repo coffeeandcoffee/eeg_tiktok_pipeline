@@ -79,8 +79,6 @@ def evaluate_intra(run_dir, universe_dir, model_type, seeds):
         else:
             fnames = fd.get('agg_names_full', [])
             feat_name = model_type.replace('_LR', '')
-            if feat_name in fnames:
-                idx = [fnames.index(feat_name)]
             if model_type == 'TP10_raw_std_LR':
                 idx = [i for i, fn in enumerate(fnames) if fn == 'TP10_raw_std']
             elif model_type == 'All_raw_std_LR':
@@ -89,6 +87,11 @@ def evaluate_intra(run_dir, universe_dir, model_type, seeds):
                 idx = [i for i, fn in enumerate(fnames) if fn == 'AF7_high_gamma_mean']
             elif model_type == 'All_high_gamma_mean_LR':
                 idx = [i for i, fn in enumerate(fnames) if fn.endswith('_high_gamma_mean')]
+            elif feat_name in fnames:
+                # Any other selected top feature: that one feature only.
+                # (Previously a bare `if` above this chain was overwritten by the
+                # `else`, so e.g. AF8_delta_peakfreq_LR silently used all features.)
+                idx = [fnames.index(feat_name)]
             else:
                 idx = list(range(len(fnames)))
             X_all = fd['features_full'][:, idx]
@@ -105,7 +108,12 @@ def evaluate_intra(run_dir, universe_dir, model_type, seeds):
         seed_test_accs = []
         seed_train_accs = []
         seed_test_ns = []
-        
+        # Confusion matrices are summed per participant only. (They used to be
+        # created once via `not in locals()` and never reset, so each participant's
+        # matrix silently included every earlier participant, fold and seed.)
+        seed_test_cms, seed_train_cms = [], []
+        seed_dummy_test_cms, seed_dummy_train_cms = [], []
+
         for seed in seeds:
             splits = sd['splits'].get(seed, [])
             fold_test_recalls = []
@@ -115,7 +123,9 @@ def evaluate_intra(run_dir, universe_dir, model_type, seeds):
             fold_test_accs = []
             fold_train_accs = []
             fold_test_ns = []
-            
+            fold_test_cms, fold_train_cms = [], []
+            fold_dummy_test_cms, fold_dummy_train_cms = [], []
+
             for fi in splits:
                 tri = [wid_to_idx[w] for w in fi['train_ids'] if w in wid_to_idx]
                 tei = [wid_to_idx[w] for w in fi['test_ids'] if w in wid_to_idx]
@@ -154,10 +164,6 @@ def evaluate_intra(run_dir, universe_dir, model_type, seeds):
                 fold_test_ns.append(len(y_te))
                 
                 # Add confusion matrices
-                if 'fold_test_cms' not in locals():
-                    fold_test_cms, fold_train_cms = [], []
-                    fold_dummy_test_cms, fold_dummy_train_cms = [], []
-                    
                 fold_test_cms.append(confusion_matrix(y_te, y_pred_te, labels=[0, 1]))
                 fold_train_cms.append(confusion_matrix(y_tr, y_pred_tr, labels=[0, 1]))
                 
@@ -178,11 +184,7 @@ def evaluate_intra(run_dir, universe_dir, model_type, seeds):
                 seed_test_accs.append(np.mean(fold_test_accs))
                 seed_train_accs.append(np.mean(fold_train_accs))
                 seed_test_ns.append(np.sum(fold_test_ns))
-                
-                if 'seed_test_cms' not in locals():
-                    seed_test_cms, seed_train_cms = [], []
-                    seed_dummy_test_cms, seed_dummy_train_cms = [], []
-                    
+
                 seed_test_cms.append(np.sum(fold_test_cms, axis=0))
                 seed_train_cms.append(np.sum(fold_train_cms, axis=0))
                 seed_dummy_test_cms.append(np.sum(fold_dummy_test_cms, axis=0))
@@ -240,8 +242,6 @@ def evaluate_inter(run_dir, universe_dir, model_type, seed=0):
         else:
             fnames = fd.get('agg_names_full', [])
             feat_name = model_type.replace('_LR', '')
-            if feat_name in fnames:
-                idx = [fnames.index(feat_name)]
             if model_type == 'TP10_raw_std_LR':
                 idx = [i for i, fn in enumerate(fnames) if fn == 'TP10_raw_std']
             elif model_type == 'All_raw_std_LR':
@@ -250,6 +250,11 @@ def evaluate_inter(run_dir, universe_dir, model_type, seed=0):
                 idx = [i for i, fn in enumerate(fnames) if fn == 'AF7_high_gamma_mean']
             elif model_type == 'All_high_gamma_mean_LR':
                 idx = [i for i, fn in enumerate(fnames) if fn.endswith('_high_gamma_mean')]
+            elif feat_name in fnames:
+                # Any other selected top feature: that one feature only.
+                # (Previously a bare `if` above this chain was overwritten by the
+                # `else`, so e.g. AF8_delta_peakfreq_LR silently used all features.)
+                idx = [fnames.index(feat_name)]
             else:
                 idx = list(range(len(fnames)))
             X = fd['features_full'][valid_indices][:, idx]
